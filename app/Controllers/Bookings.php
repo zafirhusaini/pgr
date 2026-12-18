@@ -30,8 +30,27 @@ class Bookings extends Site
                 $q->where($col, $value);
             }
         }
-        return $this->page($admin ? 'Rentals' : 'My Bookings', 'customer/bookings', ['rows' => $q->orderBy('r.id', 'DESC')->get()->getResultArray()]);
+        if ($admin && queryValue('overdue')==='1') {
+            $q->where('is_overdue','Yes');
+        }
+        if ($admin && ctype_digit(queryValue('customer'))) {
+            $q->select('r.*')->join('rentals b','b.id=r.id')->where('b.user_id',(int)queryValue('customer'));
+        }
+        return $this->page($admin ? 'Rentals' : 'My bookings', 'customer/bookings',
+            resultPage($q->orderBy('r.id', 'DESC')));
     }
+
+    public function confirmation($id)
+    {
+        $r = $this->rental($id);
+        if ($r['status'] !== 'confirmed') {
+            return redirect()->to(base_url('bookings/'.$id));
+        }
+        return $this->page('Booking confirmed', 'customer/detail', [
+            'r'=>$r, 'rows'=>$this->lines($id), 'confirmed'=>true,
+        ]);
+    }
+
     private function lines($id)
     {
         return \App\Libraries\Reports::query('rental_details', 'd')->select('d.*, e.id AS equipment_id')->join('equipment_items e', 'e.item_code=d.item_code')->where('rental_id', $id)->get()->getResultArray();

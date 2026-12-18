@@ -10,6 +10,12 @@ foreach (['login','register'] as $path) {
 }
 $routes->post('logout', 'Account::logout');
 $routes->group('', ['filter'=>'role:hiker'], static function ($r) {
+    $r->get('dashboard', 'Hiker::dashboard');
+    $r->get('profile', 'Hiker::profile');
+    $r->post('profile', 'Hiker::save');
+    $r->get('password', 'Hiker::password');
+    $r->post('password', 'Hiker::changePassword');
+    $r->get('bookings/(:num)/confirmed', 'Bookings::confirmation/$1');
     $r->get('cart', 'Shop::cart');
     $r->post('cart/(:num)', 'Shop::change/$1');
     $r->post('checkout', 'Shop::checkout');

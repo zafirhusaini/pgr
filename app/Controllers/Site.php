@@ -23,6 +23,7 @@ abstract class Site extends BaseController
     }
     protected function invalid($url)
     {
+        session()->setFlashdata('errors', $this->validator->getErrors());
         return $this->done($url, implode(' ', $this->validator->getErrors()));
     }
     protected function changeRental($action, array $args, $url, $message)
@@ -31,7 +32,7 @@ abstract class Site extends BaseController
             $result = (new \App\Libraries\RentalService())->run($action, $args);
             if ($action === 'book') {
                 session()->remove('cart');
-                $url = '/bookings/'.$result;
+                $url = '/bookings/'.$result.'/confirmed';
             }
         } catch (\DomainException $error) {
             $message = $error->getMessage();

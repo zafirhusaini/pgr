@@ -2,11 +2,6 @@ document.addEventListener('submit', event => {
   const message=event.target.dataset.confirm;
   if(message && !window.confirm(message)) event.preventDefault();
 });
-document.querySelector('#show')?.addEventListener('click',event=>{
-  const input=document.querySelector('#password');
-  input.type=input.type==='password'?'text':'password';
-  event.target.textContent=input.type==='password'?'Show':'Hide';
-});
 document.querySelector('[name=photo]')?.addEventListener('change',event=>{
   const file=event.target.files[0]; if(!file)return;
   const image=document.querySelector('#photo-preview'); image.src=URL.createObjectURL(file); image.hidden=false;
@@ -28,12 +23,13 @@ if(toggle){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();toggle.focus();}});
   mobileMenu.addEventListener('change',close);update();
 }
-document.querySelectorAll('[data-demo-email]').forEach(button => {
+for (const button of document.querySelectorAll('[data-show]')) {
   button.addEventListener('click', () => {
-    document.querySelector('#email').value = button.dataset.demoEmail;
-    document.querySelector('#password').value = button.dataset.demoPassword;
+    const input = document.getElementById(button.dataset.show);
+    input.type = input.type === 'password' ? 'text' : 'password';
+    button.textContent = input.type === 'password' ? 'Show' : 'Hide';
   });
-});
+}
 
 for (const form of document.querySelectorAll('[data-dates]')) {
   const {pickup, due, quantity} = form.elements;

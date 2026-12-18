@@ -1,9 +1,1 @@
-<main class="auth-page"><div class="auth-layout"><aside class="auth-landscape" aria-label="Mountain landscape"><div class="auth-landscape-content"><span class="auth-kicker">PEAKGEAR RENT</span><h2>Adventure,<br>made simple.</h2><p>Reliable gear for the places you want to go.</p></div></aside><div class="auth-form-side"><div class="form-shell"><div class="auth-heading mb-4"><h1>Welcome back</h1><p class="muted">Sign in to manage your bookings and gear.</p></div><div class="panel"><p class="text-success" id="success" role="status"></p><p class="error" id="error" role="alert"></p><form method="post"><?=csrf_field()?><label class="form-label" for="email">Email address</label><input class="form-control mb-3" id="email" name="email" type="email" autocomplete="username" required><label class="form-label" for="password">Password</label><div class="input-group mb-3"><input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required><button type="button" class="btn btn-outline-secondary" id="show">Show</button></div><button class="btn btn-green w-100">Sign in</button></form>
-<?php if (ENVIRONMENT === 'development' && env('demo.enabled', false) === true): ?>
-<div class="demo-account-buttons">
-<?php foreach (['customer'=>'Customer Demo','admin'=>'Admin Demo'] as $role=>$label):
-    $email=env("demo.$role.email"); $password=env("demo.$role.password");
-    if (!$email || !$password) continue; ?>
-<button type="button" data-demo-email="<?=esc($email,'attr')?>" data-demo-password="<?=esc($password,'attr')?>"><?=$label?></button>
-<?php endforeach ?></div>
-<?php endif ?></div><p class="text-center mt-4">New here? <a href="/register">Create an account</a></p></div></div></div></main>
+<?=view('includes/auth',['login'=>true])?>

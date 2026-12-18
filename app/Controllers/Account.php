@@ -4,17 +4,24 @@ namespace App\Controllers;
 
 class Account extends Site
 {
+    public const PROFILE_RULES = [
+        'fullname'=>'required|string|min_length[2]|max_length[100]',
+        'email'=>'required|string|valid_email|max_length[191]',
+        'phone'=>'required|string|regex_match[/^(?=(?:\D*\d){7})[+0-9 ()-]{7,20}$/]',
+        'emergency'=>'required|string|regex_match[/^(?=(?:\D*\d){7})[+0-9 ()-]{7,20}$/]',
+    ];
+    public const PASSWORD_RULES = [
+        'password'=>'required|string|min_length[8]|max_length[72]',
+        'confirm'=>'required|string|matches[password]',
+    ];
+
     public function form($mode)
     {
         return $this->page(ucfirst($mode), $mode);
     }
     public function register()
     {
-        $rules = ['fullname' => 'required|min_length[2]|max_length[100]', 'email' => 'required|valid_email|max_length[191]',
-            'password' => 'required|min_length[8]|max_length[72]', 'confirm' => 'matches[password]'];
-        foreach (['phone','emergency'] as $field) {
-            $rules[$field] = 'required|regex_match[/^[+0-9 ()-]{7,20}$/]';
-        }
+        $rules = self::PROFILE_RULES + self::PASSWORD_RULES;
         if (!$this->validateData($this->request->getPost(), $rules)) {
             return $this->invalid('/register');
         }
@@ -42,7 +49,7 @@ class Account extends Site
     }
     public function login()
     {
-        if (!$this->validateData($this->request->getPost(), ['email' => 'required|valid_email','password' => 'required'])) {
+        if (!$this->validateData($this->request->getPost(), ['email' => 'required|valid_email','password' => 'required|string'])) {
             return $this->invalid('/login');
         }
         $key = 'login_' . hash('sha256', $this->request->getIPAddress());
@@ -53,11 +60,14 @@ class Account extends Site
         if (!$user || !password_verify($this->request->getPost('password'), $user['password'])) {
             return $this->done('/login', 'Email or password is incorrect.');
         }
+        if (session('uid') != $user['id']) {
+            session()->remove(['cart','quote']);
+        }
         session()->regenerate(true);
-        session()->set(['authVersion' => hash('sha256', $user['password']), 'uid' => $user['id'],'role' => $user['role'],'name' => $user['name'],'cart' => []]);
+        session()->set(['authVersion' => hash('sha256', $user['password']), 'uid' => $user['id'],'role' => $user['role'],'name' => $user['name']]);
         $next = session('pending_item');
         session()->remove('pending_item');
-        return redirect()->to(base_url($user['role'] === 'admin' ? 'management' : ($next ? 'equipment/'.(int)$next : '')));
+        return redirect()->to(base_url($user['role'] === 'admin' ? 'management' : ($next ? 'equipment/'.(int)$next : 'dashboard')));
     }
     public function logout()
     {
