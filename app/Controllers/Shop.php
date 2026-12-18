@@ -79,6 +79,22 @@ class Shop extends Site
         return $this->page($item['name'], 'item', $dates + compact('item','available','related'));
     }
 
+    public function preview($id)
+    {
+        $start = $this->request->getPost('pickup');
+        $end = $this->request->getPost('due');
+        $quantity = $this->request->getPost('quantity');
+        if (!$this->validDates($start,$end) || !is_string($quantity) || !preg_match('/^[1-9]\d{0,8}$/D',$quantity)) {
+            return $this->done('/equipment/'.$id, 'Check quantity and rental dates.');
+        }
+        session()->set(['pickup'=>$start, 'due'=>$end]);
+        if (!session('uid') && $this->request->getPost('action') === 'login') {
+            session()->set(['pending_item'=>(int)$id, 'pending_quantity'=>(int)$quantity]);
+            return redirect()->to(base_url('login'));
+        }
+        return redirect()->to(base_url('equipment/'.$id.'?quantity='.$quantity));
+    }
+
     public function change($id)
     {
         if (!$this->validateData($this->request->getPost(), ['quantity' => 'required|is_natural|less_than[1000000000]'])) {
@@ -102,7 +118,8 @@ class Shop extends Site
         }
         $available = (new \App\Libraries\RentalService())->available($item, $dates['start'], $dates['end']);
         if ($qty && (!$item['is_active'] || $qty > $available)) {
-            return $this->done('/equipment/'.$id, 'Quantity exceeds availability for these dates.');
+            $url = $item['is_active'] && $this->request->getPost('action') === 'add' ? '/equipment/'.$id : '/cart';
+            return $this->done($url, 'Quantity exceeds availability for these dates.');
         }
         if ($qty) {
             $cart[$id] = $qty;

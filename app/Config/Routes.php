@@ -4,6 +4,7 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('/', 'Shop::home');
 $routes->get('equipment', 'Shop::catalogue');
 $routes->get('equipment/(:num)', 'Shop::item/$1');
+$routes->post('equipment/(:num)', 'Shop::preview/$1');
 foreach (['login','register'] as $path) {
     $routes->get($path, 'Account::form/'.$path);
     $routes->post($path, 'Account::'.$path);

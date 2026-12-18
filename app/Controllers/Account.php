@@ -66,8 +66,9 @@ class Account extends Site
         session()->regenerate(true);
         session()->set(['authVersion' => hash('sha256', $user['password']), 'uid' => $user['id'],'role' => $user['role'],'name' => $user['name']]);
         $next = session('pending_item');
-        session()->remove('pending_item');
-        return redirect()->to(base_url($user['role'] === 'admin' ? 'management' : ($next ? 'equipment/'.(int)$next : 'dashboard')));
+        $quantity = max(1, (int) session('pending_quantity'));
+        session()->remove(['pending_item','pending_quantity']);
+        return redirect()->to(base_url($user['role'] === 'admin' ? 'management' : ($next ? 'equipment/'.(int)$next.'?quantity='.$quantity : 'dashboard')));
     }
     public function logout()
     {

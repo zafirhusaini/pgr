@@ -16,7 +16,7 @@ const toggle=document.querySelector('#toggle');
 const side=document.querySelector('#side');
 const mobileMenu=window.matchMedia('(max-width:800px)');
 if(toggle){
-  const update=()=>toggle.setAttribute('aria-expanded',String(mobileMenu.matches?side.classList.contains('open'):!side.classList.contains('collapsed')));
+  const update=()=>{side.inert=mobileMenu.matches&&!side.classList.contains('open');toggle.setAttribute('aria-expanded',String(mobileMenu.matches?side.classList.contains('open'):!side.classList.contains('collapsed')));};
   toggle.addEventListener('click',()=>{side.classList.toggle(mobileMenu.matches?'open':'collapsed');update();});
   const close=()=>{side.classList.remove('open');update();};
   document.addEventListener('click',e=>{if(!side.contains(e.target)&&!toggle.contains(e.target))close();});
@@ -52,13 +52,6 @@ for (const form of document.querySelectorAll('[data-dates]')) {
       form.querySelector('[data-stock]').textContent = 'Dates changed. Check availability again.';
     }
   });
-  form.addEventListener('submit', event => {
-    if (!event.submitter?.hasAttribute('data-add')) return;
-    event.preventDefault();
-    const add = document.querySelector('#add');
-    for (const input of [pickup,due,quantity]) add.elements[input.name].value = input.value;
-    add.requestSubmit();
-  });
 }
 
 const checkout = document.querySelector('[data-days]');
@@ -78,7 +71,7 @@ if (checkout) {
       const input = line.querySelector('input[name=quantity]');
       const cents = BigInt(line.dataset.rate) * BigInt(checkout.dataset.days) * BigInt(input.validity.valid ? input.valueAsNumber : 0);
       sum += cents;
-      line.querySelector('output').textContent = money(cents);
+      line.closest('article').querySelector('output').textContent = money(cents);
     }
     checkout.querySelector('output').textContent = money(sum);
   });
@@ -86,5 +79,16 @@ if (checkout) {
     queueMicrotask(() => {
       if (!event.defaultPrevented) checkout.querySelector('button').disabled = true;
     });
+  });
+}
+
+const publicNav = document.querySelector('#public-nav');
+if (publicNav) {
+  publicNav.addEventListener('shown.bs.collapse', () => publicNav.querySelector('a').focus());
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && publicNav.classList.contains('show')) {
+      bootstrap.Collapse.getInstance(publicNav).hide();
+      document.querySelector('.menu').focus();
+    }
   });
 }

@@ -3,7 +3,6 @@ $requestPath = trim(service('uri')->getPath(), '/');
 $basePath = trim(parse_url(base_url(), PHP_URL_PATH) ?: '', '/');
 if ($basePath !== '' && str_starts_with($requestPath, $basePath.'/')) $requestPath = substr($requestPath, strlen($basePath)+1);
 $admin = session('role') === 'admin' && ($requestPath === 'management' || str_starts_with($requestPath, 'management/'));
-$auth=in_array($template,['login','register']);
 $brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear.svg">PeakGear <span>Rent</span>';
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/logo/peakgear.svg"><title><?=esc($title)?> | PeakGear Rent</title>
@@ -38,7 +37,7 @@ $brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear.svg">PeakG
 <button class="menu" data-bs-toggle="collapse" data-bs-target="#public-nav" aria-controls="public-nav" aria-expanded="false" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
 </div></div></header>
 <?php endif ?>
-<?php if($msg=session()->getFlashdata('notice')): ?><div class="alert alert-info mx-auto my-2 container" role="status"><?=esc($msg)?></div><?php endif ?>
+<?php if($msg=session()->getFlashdata('notice') ?? session()->getFlashdata('error')): ?><div class="alert alert-info mx-auto my-2 container" role="status"><?=esc($msg)?></div><?php endif ?>
 <?=view($template,$data+['title'=>$title])?>
 <?php if ($admin): ?></div></div><?php else: ?>
 <footer><div class="wrap foot">

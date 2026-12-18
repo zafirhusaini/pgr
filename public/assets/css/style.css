@@ -123,3 +123,4 @@ details{border-bottom:1px solid var(--line)}summary{padding:20px 0;font-weight:7
 .rental{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;text-decoration:none;padding:20px 0;border-top:1px solid var(--line)}
 .rental:hover{background:#f2f6ef}
 @media(max-width:760px){.auth img{min-height:0;height:160px}.rental{align-items:start;flex-direction:column;gap:5px}}
+@media(max-width:760px){.menu,.bag,.login,.actions .btn{min-width:42px;text-align:center}.bag{padding-inline:2px}}
