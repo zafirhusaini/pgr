@@ -35,3 +35,7 @@ $routes->group('management', ['filter'=>'role:admin'], static function ($r) {
     $r->get('reports', 'Office::reports');
     $r->get('reports/pdf', 'Office::reports/pdf');
 });
+
+foreach (array_keys(\App\Controllers\Guide::PAGES) as $slug) {
+    $routes->get($slug, 'Guide::show/'.$slug);
+}

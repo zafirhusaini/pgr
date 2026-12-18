@@ -25,3 +25,23 @@ function validDay(mixed $date): bool
     return is_string($date) && preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $date)
         && checkdate((int) substr($date, 5, 2), (int) substr($date, 8), (int) substr($date, 0, 4));
 }
+
+function gearPhoto(array $item): string
+{
+    $file = $item['image'] ?? '';
+    if (!preg_match('~^(assets/images|uploads/equipment)/[\w.-]+\.(?:jpe?g|webp|png)$~iD', $file)
+        || !is_file(FCPATH.$file)) {
+        $index = array_search($item['category'], \App\Controllers\Shop::CATEGORIES, true);
+        $file = 'assets/images/'.($index === false ? 'fallback' : 'gear-'.$index).'.svg';
+    }
+    return base_url($file);
+}
+
+function resultPage($query, int $size = 12): array
+{
+    $count = $query->countAllResults(false);
+    $pages = max(1, (int) ceil($count / $size));
+    $page = min($pages, max(1, (int) queryValue('page')));
+    $rows = $query->limit($size, ($page - 1) * $size)->get()->getResultArray();
+    return compact('count', 'pages', 'page', 'rows');
+}

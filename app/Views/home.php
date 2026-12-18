@@ -1,1 +1,41 @@
-<main><section class="hero"><div class="container-fluid"><div class="row"><div class="col-md-6"><div class="hero-copy ps-md-5 ms-lg-5"><span class="eyebrow text-white">Made for the journey ahead</span><h1 class="mt-3">More adventure.<br>Less baggage.</h1><p class="mt-4">Find dependable hiking and camping gear for every trail. Rent what you need, and make room for the moments that matter.</p><a class="btn btn-light mt-3" href="/equipment">Explore equipment &nbsp; →</a><p class="mt-4 small">Thoughtfully selected gear &nbsp; · &nbsp; Flexible rentals</p></div></div><div class="col-md-6 hero-img" role="img" aria-label="Mountain landscape"></div></div></div></section><section class="section"><div class="container"><div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"><div class="section-head"><span class="eyebrow">Ready for the outdoors</span><h2 class="mt-2">Find your trail essentials</h2><p class="muted mb-0">Reliable equipment for a weekend away or a journey further afield.</p></div><a href="/equipment" class="btn btn-outline-green">View all equipment →</a></div><?=view('includes/cards', ['items'=>$items])?></div></section><section class="section feature-band" id="how"><div class="container"><div class="text-center mb-5"><span class="eyebrow">A simpler way to get outside</span><h2 class="mt-2">Adventure in three steps</h2><p class="muted">Everything you need to get ready for the trail.</p></div><div class="row g-4"><div class="col-md-4"><div class="step"><span class="step-number">01 / EXPLORE</span><h3 class="h5 mt-3">Find your gear</h3><p class="muted mb-0">Browse tents, packs, lighting and other outdoor essentials.</p></div></div><div class="col-md-4"><div class="step"><span class="step-number">02 / PLAN</span><h3 class="h5 mt-3">Plan your trip</h3><p class="muted mb-0">Choose your equipment and dates, then confirm your booking.</p></div></div><div class="col-md-4"><div class="step"><span class="step-number">03 / EXPLORE</span><h3 class="h5 mt-3">Head outdoors</h3><p class="muted mb-0">Bring your sense of adventure and enjoy the journey.</p></div></div></div></div></section><section class="section" id="about"><div class="container"><div class="row align-items-center g-4"><div class="col-md-6"><span class="eyebrow">Why PeakGear</span><h2 class="mt-2">Good gear. Great adventures.</h2><p class="muted">A great trip starts with the right equipment. PeakGear Rent makes it easier to discover outdoor essentials without buying everything for a single trip.</p><a href="/equipment" class="btn btn-green">Discover the collection</a></div><div class="col-md-6"><div class="panel"><h3 class="h5">Frequently asked questions</h3><details class="border-bottom py-3"><summary>Can I browse without an account?</summary><p class="muted mt-2 mb-0">Yes. The equipment catalogue is available to everyone.</p></details><details class="border-bottom py-3"><summary>Can I book equipment now?</summary><p class="muted mt-2 mb-0">Yes. Sign in, choose your dates and equipment, then confirm your booking.</p></details><details class="py-3"><summary>Is my data shared across devices?</summary><p class="muted mt-2 mb-0">Sign in to your account to see your bookings from another device.</p></details></div></div></div></div></section></main>
+<main>
+<section class="hero">
+<picture><source media="(max-width:760px)" srcset="/assets/images/ridge-small.webp"><img fetchpriority="high" src="/assets/images/ridge.webp" alt="Tent on a mountain ridge at sunset"></picture>
+<div class="wrap">
+<div class="eyebrow">Outdoor equipment rental</div>
+<h1>Go further.<br>Carry less<span>.</span></h1>
+<p>Rent camping and hiking gear for your next adventure, from a day on the trail to a weekend under the stars.</p>
+<a class="btn gold" href="/equipment">Explore equipment <i class="bi bi-arrow-right"></i></a>
+</div>
+</section>
+<div class="wrap">
+<form class="finder" action="/equipment" data-dates>
+<div><strong>Plan your trip</strong><span>Check gear for your dates</span></div>
+<?=view('includes/dates',compact('start','end'))?>
+<button class="btn btn-green"><i class="bi bi-search"></i> Find gear</button>
+</form>
+<section class="block">
+<div class="headline"><h2>Browse by category</h2><a href="/equipment">View all gear <i class="bi bi-arrow-right"></i></a></div>
+<div class="categories">
+<?php foreach (\App\Controllers\Shop::CATEGORIES as $i=>$cat): ?>
+<a href="/equipment?category=<?=rawurlencode($cat)?>"><img width="57" height="54" src="/assets/images/gear-<?=$i?>.svg" alt=""><?=esc($cat)?></a>
+<?php endforeach ?>
+</div></section>
+<?php if ($items): ?><section class="block"><span class="eyebrow">On the packing list</span>
+<h2>Featured gear</h2><?=view('includes/cards', compact('items'))?></section><?php endif ?>
+</div>
+<section class="band block" id="how"><div class="wrap">
+<h2>How it works</h2>
+<div class="row g-4">
+<?php foreach (['Choose your dates'=>'See how many units are available for the entire trip before adding gear to your cart.',
+'Reserve your gear'=>'Review the daily rates, quantities and total. Confirm once and save your rental slip.',
+'Collect and return'=>'Bring your booking reference for collection. Return the full kit by the due date for inspection.'] as $heading=>$copy): ?>
+<div class="col-md-4"><h3><?=esc($heading)?></h3><p><?=esc($copy)?></p></div>
+<?php endforeach ?>
+</div><a href="/how-it-works">Read the rental guide →</a></div></section>
+<section class="block wrap split" id="about">
+<img class="feature" loading="lazy" alt="A forest campsite viewed from inside a tent" src="/assets/images/camp.webp">
+<div><span class="eyebrow">Why rent?</span><h2>More nights outside.<br>Less gear in storage.</h2>
+<p>Pack a small tent for a solo escape or make room for friends on the next trip. Renting lets you change your setup without buying and storing a second kit.</p>
+<a class="btn btn-green" href="/equipment">Build your kit →</a></div>
+</section></main>

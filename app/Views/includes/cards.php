@@ -1,1 +1,13 @@
-<div class="row g-4"><?php foreach($items as $item): ?><article class="col-md-6 col-lg-4"><div class="panel h-100 p-0 overflow-hidden"><a href="/equipment/<?=intval($item['id'])?>"><img class="product-photo" src="<?=esc(base_url($item['image']?:'assets/images/fallback.svg'))?>" alt="<?=esc($item['name'])?>"></a><div class="p-4"><span class="eyebrow"><?=esc($item['category'])?></span><h3 class="h5 mt-2"><a href="/equipment/<?=intval($item['id'])?>"><?=esc($item['name'])?></a></h3><p><?=esc($item['description'])?></p><strong>RM <?=esc($item['daily_rate'])?> / day</strong></div></div></article><?php endforeach; if(!$items): ?><p>No equipment matches your selection.</p><?php endif ?></div>
+<div class="products">
+<?php foreach ($items as $gear): ?>
+<a class="product" href="/equipment/<?=intval($gear['id'])?>">
+<img loading="lazy" src="<?=esc(gearPhoto($gear))?>" alt="">
+<small><?=esc($gear['category'])?></small>
+<h3><?=esc($gear['name'])?></h3>
+<strong>RM <?=esc($gear['daily_rate'])?></strong> / day
+<?php if (isset($gear['available'])): ?>
+<div class="stock"><?=$gear['available']?> available for your dates</div>
+<?php endif ?>
+</a>
+<?php endforeach ?>
+</div>
