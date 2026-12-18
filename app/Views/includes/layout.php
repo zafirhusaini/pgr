@@ -11,8 +11,14 @@ $brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear.svg">PeakG
 <script defer src="<?=base_url('assets/vendor/bootstrap.bundle.min.js')?>"></script><script defer src="<?=base_url('assets/js/site.js')?>"></script></head>
 <body data-page="<?=esc(basename($template))?>">
 <?php if($admin): ?><div class="layout"><aside class="side" id="side"><a class="logo" href="/management"><i class="bi bi-triangle-half"></i><span class="logo-text">PeakGear Rent</span></a><nav aria-label="Management">
-<?php foreach([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY MANAGEMENT','box-seam'],['/rentals','Rentals','RENTAL OPERATIONS','calendar-check'],['/reports','Reports','REPORTING','file-earmark-bar-graph']] as [$path,$name,$group,$icon]): ?>
-<small><?=$group?></small><a class="navitem <?=($path?str_contains(service('uri')->getPath(),$path):$template==='management/dashboard')?'active':''?>" aria-label="<?=$name?>" href="/management<?=$path?>"><i class="bi bi-<?=$icon?>"></i><span class="label"><?=$name?></span></a><?php endforeach ?></nav></aside><div class="workspace"><header class="topbar"><div class="d-flex align-items-center gap-3"><button id="toggle" class="toggle" aria-label="Toggle management navigation" aria-controls="side" aria-expanded="true"><i class="bi bi-list"></i></button><span class="crumb">Management › <?=esc($title)?></span></div><?=view('includes/accountmenu')?></header>
+<?php foreach([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY MANAGEMENT','box-seam'],['/rentals','Rentals','RENTAL OPERATIONS','calendar-check'],['/calendar','Availability','', 'calendar3'],
+['/customers','Customers','','people'],
+['/rentals?overdue=1','Overdue','','clock'],
+['/condition','Condition','','tools'],
+['/reports?type=adjustments','Stock history','','journal'],
+['/utilisation','Utilisation','','bar-chart'],
+['/reports','Reports','REPORTING','file-earmark-bar-graph']] as [$path,$name,$group,$icon]): ?>
+<?php if ($group): ?><small><?=$group?></small><?php endif ?><a class="navitem <?=($path?str_contains(service('uri')->getPath(),$path):$template==='management/dashboard')?'active':''?>" aria-label="<?=$name?>" href="/management<?=$path?>"><i class="bi bi-<?=$icon?>"></i><span class="label"><?=$name?></span></a><?php endforeach ?></nav></aside><div class="workspace"><header class="topbar"><div class="d-flex align-items-center gap-3"><button id="toggle" class="toggle" aria-label="Toggle management navigation" aria-controls="side" aria-expanded="true"><i class="bi bi-list"></i></button><span class="crumb">Management › <?=esc($title)?></span></div><?=view('includes/accountmenu')?></header>
 <?php else: ?>
 <header class="mast">
 <div class="wrap bar">

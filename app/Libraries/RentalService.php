@@ -20,10 +20,10 @@ class RentalService
         }
     }
 
-    public function available(array $item, string $start, string $end): int
+    public function available(array $item, string $start, string $end, ?array $reservations = null): int
     {
         $events = [];
-        $rows = $this->db->query("SELECT r.pickup_date,r.return_due_date,r.status,i.quantity
+        $rows = $reservations ?? $this->db->query("SELECT r.pickup_date,r.return_due_date,r.status,i.quantity
             FROM rentals r JOIN rental_items i ON r.id=i.rental_id
             WHERE i.equipment_id=? AND r.status IN ('confirmed','picked_up')", [$item['id']])->getResultArray();
         foreach ($rows as $r) {

@@ -38,6 +38,10 @@ $routes->group('management', ['filter'=>'role:admin'], static function ($r) {
     $r->get('rentals/(:num)/pdf', 'Bookings::slip/$1');
     $r->post('rentals/(:num)/collect', 'Bookings::collect/$1');
     $r->post('rentals/(:num)/return', 'Bookings::inspect/$1');
+    foreach (['calendar','customers','condition','utilisation'] as $path) {
+        $r->get($path, 'Operations::'.$path);
+    }
+    $r->get('utilisation/pdf', 'Operations::utilisation/pdf');
     $r->get('reports', 'Office::reports');
     $r->get('reports/pdf', 'Office::reports/pdf');
 });

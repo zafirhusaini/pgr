@@ -59,6 +59,10 @@ class Office extends Site
             }$q->groupEnd();
             $filters[] = 'Search: '.$search;
         }
+        if ($type === 'adjustments' && in_array(queryValue('action'),Gear::TYPES,true)) {
+            $q->where('adjustment_type',queryValue('action'));
+            $filters[] = queryValue('action');
+        }
         if ($type !== 'inventory') {
             $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
             foreach (['from' => ' >=','until' => ' <='] as $key => $op) {
@@ -71,6 +75,9 @@ class Office extends Site
         $rows = $q->orderBy('id', 'DESC')->get()->getResultArray();
         $totalColumn = ['rentals' => 'total_amount','inventory' => 'total_stock','adjustments' => 'quantity'][$type];
         $summary = implode(' · ', $filters).' · '.count($rows).' records · '.str_replace('_', ' ', $totalColumn).' '.($type === 'rentals' ? \App\Libraries\RentalService::decimal(array_sum(array_map(static fn ($value) => (int)str_replace('.', '', $value), array_column($rows, $totalColumn)))) : array_sum(array_column($rows, $totalColumn)));
+        if ($type === 'rentals') {
+            $summary .= ' RM in booking values including cancellations. No payments recorded.';
+        }
         if ($format === 'pdf') {
             return $this->pdf(ucfirst($type).' report', $columns, $rows, $summary);
         }
