@@ -14,10 +14,10 @@ class Shop extends Site
     public function catalogue()
     {
         $q = db_connect()->table('equipment_items')->where('is_active', 1);
-        if ($search = $this->request->getGet('q')) {
+        if ($search = queryValue('q')) {
             $q->like('name', $search);
         }
-        if ($cat = $this->request->getGet('category')) {
+        if ($cat = queryValue('category')) {
             $q->where('category', $cat);
         }
         return $this->page('Equipment catalogue', 'catalogue', ['items' => $q->orderBy('name')->get()->getResultArray()]);
@@ -57,8 +57,8 @@ class Shop extends Site
     }
     public function cart()
     {
-        $start = $this->request->getGet('pickup') ?? max(date('Y-m-d'), session('pickup') ?? '');
-        $end = $this->request->getGet('due') ?? max($start, session('due') ?? '');
+        $start = queryValue('pickup') ?: max(date('Y-m-d'), session('pickup') ?? '');
+        $end = queryValue('due') ?: max($start, session('due') ?? '');
         if (!$this->validDates($start, $end)) {
             return $this->done('/cart', 'Choose a valid pickup and return date.');
         }

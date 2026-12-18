@@ -10,7 +10,7 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 required = ['vendor/autoload.php', 'vendor/dompdf/dompdf/src/Dompdf.php',
             'vendor/codeigniter4/framework/system/Boot.php', 'composer.lock',
-            'public/assets/vendor/chart.umd.min.js', 'database/peakgear_rent.sql',
+            'public/assets/vendor/chart.umd.min.js', 'database/peakgear.sql',
             'public/assets/images/equipment-12.jpg', '.env.example']
 for name in required:
     if not (root / name).is_file():

@@ -8,7 +8,7 @@ class Office extends Site
     {
         $db = db_connect();
         $summary = \App\Libraries\Reports::query('dashboard_summary')->get()->getRowArray();
-        $months = (int)$this->request->getGet('months');
+        $months = (int)queryValue('months');
         if (!in_array($months, [3,6,12], true)) {
             $months = 6;
         }
@@ -45,14 +45,14 @@ class Office extends Site
         $types = ['rentals' => ['rental_report','rental_code','customer_name','pickup_date','return_due_date','status','total_amount'],
             'inventory' => ['inventory_report','item_code','equipment_name','category','total_stock','available_stock','company_hold_stock','damaged_stock'],
             'adjustments' => ['stock_adjustment_report','created_at','item_code','equipment_name','adjustment_type','quantity','reason','admin_name']];
-        $type = $this->request->getGet('type') ?? 'rentals';
+        $type = queryValue('type') ?: 'rentals';
         if (!isset($types[$type])) {
             $type = 'rentals';
         }
         $columns = $types[$type];
         $q = \App\Libraries\Reports::query(array_shift($columns));
         $filters = [];
-        if ($search = $this->request->getGet('q')) {
+        if ($search = queryValue('q')) {
             $q->groupStart();
             foreach ($columns as $col) {
                 $q->orLike($col, $search);
@@ -62,7 +62,7 @@ class Office extends Site
         if ($type !== 'inventory') {
             $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
             foreach (['from' => ' >=','until' => ' <='] as $key => $op) {
-                if ($v = $this->request->getGet($key)) {
+                if ($v = queryValue($key)) {
                     $q->where($date.$op, $v);
                     $filters[] = ucfirst($key).' '.$v;
                 }

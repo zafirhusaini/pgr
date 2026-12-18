@@ -82,9 +82,9 @@ class RentalService
     private function book($stock, $user, $start, $end, $items)
     {
         $this->actor($user, 'hiker');
-        $this->requireThat($items && $start >= date('Y-m-d') && $end >= $start, 'Check the rental dates and items.');
+        $this->requireThat($items && validDay($start) && validDay($end) && $start >= date('Y-m-d') && $end >= $start, 'Check the rental dates and items.');
         $days = max(1, (new DateTimeImmutable($start))->diff(new DateTimeImmutable($end))->days);
-        $this->db->table('rentals')->insert(['user_id' => $user,'rental_code' => 'PGR-'.bin2hex(random_bytes(10)),'rental_days' => $days,'pickup_date' => $start,'return_due_date' => $end]);
+        $this->db->table('rentals')->insert(['user_id' => $user,'rental_code' => 'PGR-'.bin2hex(random_bytes(10)),'pickup_date' => $start,'return_due_date' => $end]);
         $id = $this->db->insertID();
         $total = 0;
         $seen = [];
@@ -94,6 +94,9 @@ class RentalService
             $qty = $line['quantity'];
             $this->requireThat($item && $item['is_active'] && !isset($seen[$key]) && is_int($qty) && $qty > 0 && $qty <= $this->available($item, $start, $end), 'Selected quantity is unavailable.');
             $seen[$key] = true;
+            if (isset($line['rate'])) {
+                $this->requireThat($line['rate'] === $item['daily_rate'], 'Rate changed. Review your new total.');
+            }
             $rate = (int)str_replace('.', '', $item['daily_rate']);
             $this->requireThat($rate > 0 && $qty <= intdiv(999999999999 - $total, $rate * $days), 'Rental amount exceeds the supported limit.');
             $subtotal = $rate * $days * $qty;

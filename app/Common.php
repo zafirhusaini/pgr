@@ -13,3 +13,15 @@
  *
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+function queryValue(string $key, string $default = ''): string
+{
+    $value = service('request')->getGet($key);
+    return is_string($value) ? trim($value) : $default;
+}
+
+function validDay(mixed $date): bool
+{
+    return is_string($date) && preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $date)
+        && checkdate((int) substr($date, 5, 2), (int) substr($date, 8), (int) substr($date, 0, 4));
+}

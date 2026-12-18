@@ -9,11 +9,11 @@ class Gear extends Site
     {
         $q = \App\Libraries\Reports::query('inventory_report');
         foreach (['category' => 'category','status' => 'equipment_status'] as $key => $column) {
-            if ($value = $this->request->getGet($key)) {
+            if ($value = queryValue($key)) {
                 $q->where($column, $value);
             }
         }
-        if ($search = $this->request->getGet('q')) {
+        if ($search = queryValue('q')) {
             $q->groupStart()->like('equipment_name', $search)->orLike('item_code', $search)->groupEnd();
         }
         return $this->page('Equipment', 'management/equipment', ['rows' => $q->orderBy('equipment_name')->get()->getResultArray()]);

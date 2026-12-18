@@ -22,11 +22,11 @@ class Bookings extends Site
         if (!$admin) {
             $q->select('r.*')->join('rentals b', 'b.id=r.id')->where('b.user_id', session('uid'));
         }
-        if ($search = $this->request->getGet('q')) {
+        if ($search = queryValue('q')) {
             $q->groupStart()->like('r.rental_code', $search)->orLike('r.customer_name', $search)->groupEnd();
         }
         foreach (['status' => 'r.status','from' => 'r.pickup_date >=','until' => 'r.pickup_date <='] as $key => $col) {
-            if ($value = $this->request->getGet($key)) {
+            if ($value = queryValue($key)) {
                 $q->where($col, $value);
             }
         }

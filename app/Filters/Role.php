@@ -12,6 +12,12 @@ class Role implements FilterInterface
         if (!session('uid')) {
             return redirect()->to(base_url('login'))->with('notice', 'Please sign in to continue.');
         }
+        $user = model(\App\Models\UserModel::class)->find(session('uid'));
+        if (!$user || $user['role'] !== session('role')
+            || !hash_equals(hash('sha256', $user['password']), (string) session('authVersion'))) {
+            session()->destroy();
+            return redirect()->to(base_url('login'));
+        }
         if (session('role') !== $arguments[0]) {
             return service('response')->setStatusCode(403)->setBody('Access denied.');
         }

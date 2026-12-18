@@ -22,6 +22,9 @@ class Account extends Site
         if (mb_strlen(trim($this->request->getPost('fullname'))) < 2) {
             return $this->done('/register', 'Enter a name of at least two characters.');
         }
+        if (strlen($p['password']) > 72 || str_contains($p['password'], "\0")) {
+            return $this->done('/register', 'Use a password of at most 72 bytes without null characters.');
+        }
         $email = strtolower(trim($p['email']));
         if (str_ends_with($email, '@adminpeakgear.com')) {
             return $this->done('/register', 'This domain is reserved for management.');
@@ -42,12 +45,16 @@ class Account extends Site
         if (!$this->validateData($this->request->getPost(), ['email' => 'required|valid_email','password' => 'required'])) {
             return $this->invalid('/login');
         }
+        $key = 'login_' . hash('sha256', $this->request->getIPAddress());
+        if (!service('throttler')->check($key, 10, 60)) {
+            return $this->done('/login', 'Too many sign-in attempts. Please wait a minute.');
+        }
         $user = model(\App\Models\UserModel::class)->byEmail($this->request->getPost('email'));
         if (!$user || !password_verify($this->request->getPost('password'), $user['password'])) {
             return $this->done('/login', 'Email or password is incorrect.');
         }
         session()->regenerate(true);
-        session()->set(['uid' => $user['id'],'role' => $user['role'],'name' => $user['name'],'cart' => []]);
+        session()->set(['authVersion' => hash('sha256', $user['password']), 'uid' => $user['id'],'role' => $user['role'],'name' => $user['name'],'cart' => []]);
         $next = session('pending_item');
         session()->remove('pending_item');
         return redirect()->to(base_url($user['role'] === 'admin' ? 'management' : ($next ? 'equipment/'.(int)$next : '')));
