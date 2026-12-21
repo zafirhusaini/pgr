@@ -5,6 +5,11 @@ class DangerZone extends Site
 {
     private const URL = 'management/danger-zone';
     private const CATEGORIES = ['bookings'=>'Bookings','payments'=>'Payments','hikers'=>'Hikers','equipment'=>'Equipment','adjustments'=>'Stock Adjustments'];
+    public static function maintenanceEnabled(): bool
+    {
+        return \App\Libraries\StripeCheckout::simulated()
+            && (ENVIRONMENT === 'development' || env('ALLOW_SIMULATED_CLEANUP', false) === true);
+    }
     private function categories(): array { return self::CATEGORIES; }
     private function fail(string $message)
     {
@@ -30,26 +35,28 @@ class DangerZone extends Site
         } else throw new \DomainException('Invalid record category.');
         return $db->query($sql.' ORDER BY 1')->getResultArray();
     }
+    private ?array $tableNames = null;
+    private ?array $availableRecords = null;
     private function plan($db, string $scope, array $ids, bool $clear=false): array
     {
         if (!isset(self::CATEGORIES[$scope]) && !in_array($scope,['reset','history'],true)) throw new \DomainException('Invalid category.');
         // Keep unknown financial dependencies protected.
-        $tables = $db->listTables();
+        $tables = $this->tableNames ??= $db->listTables();
         foreach ($tables as $table) {
             if (in_array($table, ['payments','payment_refunds'], true)) continue;
             if (preg_match('/payment|transaction|invoice|refund/i',$table)) throw new \DomainException('Financial records detected. A retention policy is required before deletion.');
         }
-        $available = array_map('strval',array_column($this->records($db,$scope),'id'));
+        $available = array_map('strval',array_column($this->availableRecords ?? $this->records($db,$scope),'id'));
         if ($clear && !in_array($scope,['reset','history'],true)) $ids=$available;
         $ids=array_values(array_unique($ids)); sort($ids,SORT_STRING);
-        if (!in_array($scope,['reset','history'],true) && (!$ids || (!$clear && count($ids)>5000) || array_diff($ids,$available))) throw new \DomainException('No records selected, selection changed, or batch exceeds 5,000 records.');
+        if (!in_array($scope,['reset','history'],true) && (!$ids || (!$clear && count($ids)>500) || array_diff($ids,$available))) throw new \DomainException('No records selected, selection changed, or selected batch exceeds 500 records.');
         $keys=static function($builder): array {
             $result=array_map('strval',array_column($builder->select('id')->get()->getResultArray(),'id'));
             sort($result,SORT_STRING); return $result;
         };
         $rentals=[]; $users=[]; $equipment=[]; $adjustments=[]; $payments=[];
         if ($scope==='history') {
-            if (!\App\Libraries\StripeCheckout::simulated()) throw new \DomainException('History cleanup requires simulated payment mode.');
+            if (!self::maintenanceEnabled()) throw new \DomainException('History cleanup requires explicitly enabled simulated-record maintenance.');
             $rentals=$keys($db->table('rentals'));
         } elseif ($scope==='reset') {
             $rentals=$keys($db->table('rentals'));
@@ -80,19 +87,19 @@ class DangerZone extends Site
         if ($rentals && $db->table('rentals')->whereIn('id',$rentals)->where('status','picked_up')->countAllResults()) {
             throw new \DomainException('Return and inspect all collected equipment before deleting these records.');
         }
-        if (!\App\Libraries\StripeCheckout::simulated()) {
-            if ($scope==='reset') throw new \DomainException('Full reset is available only in simulated payment mode.');
+        if (!self::maintenanceEnabled()) {
+            if ($scope==='reset') throw new \DomainException('Full reset is available only when simulated-record maintenance is enabled.');
             if ($rentals && $db->table('rentals')->whereIn('id',$rentals)->whereNotIn('status',['cancelled'])->countAllResults()) {
-                throw new \DomainException('Only cancelled bookings may be permanently deleted outside simulated payment mode.');
+                throw new \DomainException('Only cancelled bookings may be permanently deleted while simulated-record maintenance is disabled.');
             }
-            if ($adjustments) throw new \DomainException('Stock adjustment history is protected outside simulated payment mode.');
+            if ($adjustments) throw new \DomainException('Stock adjustment history is protected while simulated-record maintenance is disabled.');
         }
         if ($rentals) {
             $payments=$keys($db->table('payments')->whereIn('rental_id',$rentals));
         }
-        if ($payments && (!\App\Libraries\StripeCheckout::simulated() ||
+        if ($payments && (!self::maintenanceEnabled() ||
             $db->table('payments')->whereIn('id',$payments)->groupStart()->where('environment !=','test')->orWhere('provider !=','simulated')->groupEnd()->countAllResults())) {
-            throw new \DomainException('Only simulated payments may be deleted in simulated payment mode.');
+            throw new \DomainException('Payment history is protected unless simulated-record maintenance is enabled; non-simulated records are always protected.');
         }
         if ($scope==='payments' && $payments && $db->table('payments p')->join('rentals r','r.id=p.rental_id')->whereIn('p.id',$payments)->where('r.status','returned')->countAllResults()) {
             throw new \DomainException('Delete the completed booking together with its payment history instead of deleting its payment alone.');
@@ -100,6 +107,7 @@ class DangerZone extends Site
         $refunds=$payments?$keys($db->table('payment_refunds')->whereIn('payment_id',$payments)):[];
         $lines=$rentals?$keys($db->table('rental_items')->whereIn('rental_id',$rentals)):[];
         $plan=array_filter(['payment_refunds'=>$refunds,'payments'=>$payments,'rental_items'=>$lines,'rentals'=>$rentals,'stock_adjustments'=>$adjustments,'equipment_items'=>$equipment,'users'=>$users]);
+        if (array_sum(array_map('count',$plan))>5000) throw new \DomainException('This operation exceeds the 5,000 linked-record safety limit. Use smaller batches.');
         if (!$plan) throw new \DomainException('No records to delete.');
         return $plan;
     }
@@ -113,6 +121,7 @@ class DangerZone extends Site
         $categories=$this->categories();
         if (!isset($categories[$scope])) $scope='bookings';
         $db=db_connect(); $rows=$this->records($db,$scope);
+        $this->availableRecords = $rows;
         $total=count($rows);
         // Evaluate eligibility using the same policy as the deletion preview.
         foreach ($rows as &$row) {
@@ -147,13 +156,14 @@ class DangerZone extends Site
         if (in_array($mode,['reset','history'],true)) $scope=$mode;
         elseif (in_array($scope,['reset','history'],true)) return $this->fail('Invalid operation.');
         $clear=$mode!=='selected';
-        if (!is_string($scope)||!is_array($ids)||count($ids)>5000) return $this->fail('Invalid selection.');
+        if (!is_string($scope)||!is_array($ids)||count($ids)>500) return $this->fail('Invalid selection.');
         foreach ($ids as $id) if (!is_string($id)||!preg_match('/^[1-9][0-9]{0,17}$/D',$id)) return $this->fail('Invalid record identifier.');
         try {
             $db=db_connect();
             if ($mode==='clear') {
                 $ids=[];
-                foreach ($this->records($db,$scope) as $row) {
+                $this->availableRecords = $this->records($db,$scope);
+                foreach ($this->availableRecords as $row) {
                     try { $this->plan($db,$scope,[(string)$row['id']]); $ids[]=(string)$row['id']; }
                     catch (\DomainException $e) {}
                 }
@@ -168,7 +178,17 @@ class DangerZone extends Site
     private function audit(array $entry): void
     {
         $line=json_encode(['time'=>gmdate('c')]+$entry,JSON_THROW_ON_ERROR)."\n";
-        if (file_put_contents(WRITEPATH.'logs/danger-zone-audit.jsonl',$line,FILE_APPEND|LOCK_EX)!==strlen($line)) throw new \RuntimeException('Audit unavailable.');
+        $path=WRITEPATH.'logs/danger-zone-audit-'.gmdate('Y-m-d').'.jsonl';
+        $file=fopen($path,'ab');
+        if (!$file) throw new \RuntimeException('Audit unavailable.');
+        try {
+            if (!flock($file,LOCK_EX) || fstat($file)['size']+strlen($line)>9000000
+                || fwrite($file,$line)!==strlen($line) || !fflush($file)) {
+                throw new \RuntimeException('Audit unavailable or daily file limit reached.');
+            }
+        } finally {
+            fclose($file);
+        }
     }
     public function delete()
     {

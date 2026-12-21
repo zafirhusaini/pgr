@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS payments (
     UNIQUE KEY uq_active_payment (active_rental),
     KEY payment_history (rental_id,id),
     KEY payment_queue (environment,status,checked_at),
+    KEY payment_pending_provider (provider,environment,status,rental_id),
     KEY payment_date (paid_at),
     CONSTRAINT payment_booking FOREIGN KEY (rental_id) REFERENCES rentals(id) ON DELETE RESTRICT,
     CONSTRAINT payment_verified CHECK ((status IN ('paid','refunded')) = (paid_at IS NOT NULL AND intent_id IS NOT NULL))

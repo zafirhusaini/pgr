@@ -1,5 +1,7 @@
+Options -Indexes
 RewriteEngine On
-RewriteRule ^(?:app|vendor|writable|database|tests|tools|licenses|private)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:app|vendor|writable|database|tests|tools|licenses|private|docs|dist|build)(?:/|$) - [F,L,NC]
 RewriteRule (^|/)\. - [F,L]
+RewriteRule \.(?:env|ini|sql|log|bak|zip|phar|json|lock|md)(?:/|$) - [F,L,NC]
 RewriteRule ^public(?:/|$) - [L]
 RewriteRule ^(.*)$ public/$1 [L]

@@ -49,6 +49,9 @@ class Account extends Site
 
     public function register()
     {
+        if (!service('throttler')->check('register_'.hash('sha256',$this->request->getIPAddress()), 10, 300)) {
+            return $this->registrationErrors(['form'=>'Too many registration attempts. Please try again later.']);
+        }
         $rules = self::PROFILE_RULES + self::PASSWORD_RULES;
         if (!$this->validateData($this->request->getPost(), $rules)) {
             return $this->registrationErrors($this->validator->getErrors());

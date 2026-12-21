@@ -49,7 +49,7 @@ abstract class Site extends BaseController
                 // The rental cancellation has committed. A provider outage must not undo it.
                 try {
                     $pending = db_connect()->table('payments')->where(['active_rental'=>$args[0],'status'=>'pending'])->get()->getRowArray();
-                    if ($pending && $pending['session_id']) (new \App\Libraries\PaymentService())->sync($pending['id'], true);
+                    if ($pending && ($pending['session_id'] || $pending['provider']==='simulated')) (new \App\Libraries\PaymentService())->sync($pending['id'], true);
                 } catch (\Throwable $e) {
                     log_message('error','Cancelled booking {id} requires payment reconciliation.',['id'=>$args[0]]);
                 }
@@ -85,7 +85,7 @@ abstract class Site extends BaseController
     }
     protected function pdf($title, $columns, $rows, $summary, $total = null)
     {
-        $pdf = new Dompdf(['isRemoteEnabled'=>false, 'isPhpEnabled'=>false]);
+        $pdf = new Dompdf(['isRemoteEnabled'=>false, 'isPhpEnabled'=>false, 'tempDir'=>WRITEPATH.'pdf', 'fontCache'=>WRITEPATH.'pdf']);
         $pdf->loadHtml(view('includes/pdf', compact('title', 'columns', 'rows', 'summary', 'total')));
         $pdf->setPaper('A4', count($columns) > 6 ? 'landscape' : 'portrait');
         $pdf->render();

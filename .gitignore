@@ -5,3 +5,13 @@
 /public/uploads/equipment/*
 !/public/uploads/equipment/.htaccess
 *.zip
+
+/.env.*
+!/.env.example
+!/.env.hosting.example
+/dist/
+/build/
+__pycache__/
+*.pyc
+*.log
+*.sql.gz

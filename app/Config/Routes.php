@@ -9,7 +9,7 @@ foreach (['login','register'] as $path) {
     $routes->match(['get','head'], $path, 'Account::form/'.$path);
     $routes->post($path, 'Account::'.$path);
 }
-$routes->post('stripe/webhook', 'Payments::webhook');
+// No public provider callbacks on InfinityFree. Local fixture tests call the service directly.
 $routes->post('logout', 'Account::logout');
 $routes->group('', ['filter'=>'role:hiker'], static function ($r) {
     $r->get('payments', 'Payments::listing');

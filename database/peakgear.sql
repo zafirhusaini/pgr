@@ -1,12 +1,3 @@
--- phpMyAdmin SQL Dump
--- version 5.2.3
--- https://www.phpmyadmin.net/
---
--- Host: localhost:3306
--- Generation Time: Dec 14, 2026 at 07:17 AM
--- Server version: 8.4.3
--- PHP Version: 8.3.33
-
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
@@ -260,6 +251,7 @@ CREATE TABLE IF NOT EXISTS payments (
     UNIQUE KEY uq_active_payment (active_rental),
     KEY payment_history (rental_id,id),
     KEY payment_queue (environment,status,checked_at),
+    KEY payment_pending_provider (provider,environment,status,rental_id),
     KEY payment_date (paid_at),
     CONSTRAINT payment_booking FOREIGN KEY (rental_id) REFERENCES rentals(id) ON DELETE RESTRICT,
     CONSTRAINT payment_verified CHECK ((status IN ('paid','refunded')) = (paid_at IS NOT NULL AND intent_id IS NOT NULL))

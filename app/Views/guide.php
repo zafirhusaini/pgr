@@ -114,7 +114,7 @@ $category=\App\Controllers\Shop::CATEGORIES[$i]; ?>
 <p>Session cookies keep you signed in and connect your cart and dates to your browser. Sign-in limits use your network address. Technical logs may include request details.</p>
 <h2>Rental administration</h2>
 <p>Authorised staff use contact and booking details for collections and returns. Rental history includes prices, dates and inspection notes. Downloaded slips and reports may contain personal information.</p>
-<p>You can update profile details in your account. Stripe processes online payments. PeakGear keeps transaction references, payment methods, amounts, payment and refund status, and timestamps. Card numbers and banking passwords stay with the payment provider. Contact the rental team about your records.</p>
+<p>You can update profile details in your account. Payments on this site are simulated. No real funds are transferred, and PeakGear does not request card numbers or banking passwords. PeakGear keeps transaction references, payment methods, amounts, payment and refund status, and timestamps. Contact the rental team about your records.</p>
 <?php else: ?>
 <h2>Using your account</h2><p>Keep your password private, provide accurate contact details and check the dates and quantities before confirming.</p>
 <h2>Your booking</h2><p>Stock is checked at checkout. Your booking is confirmed after payment verification. Download a payment receipt in Payment History. See the <a href="/rental-policy">rental policy</a> for collection, cancellation and return rules.</p>

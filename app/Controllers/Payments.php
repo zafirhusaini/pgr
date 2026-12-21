@@ -40,9 +40,10 @@ class Payments extends Site
         tableOrder($q,['transaction_reference'=>'p.transaction_reference','rental_code'=>'r.rental_code','hiker'=>'u.name','amount'=>'p.amount','payment_method'=>'p.payment_method','paid_at'=>'p.paid_at','status'=>'p.status'],'p.id','DESC')->orderBy('p.id','DESC');
         $params = ['q'=>$search,'status'=>$status];
         if ($admin && $format==='pdf') {
-            $rows = $q->get()->getResultArray();
+            $rows = $q->limit(501)->get()->getResultArray();
+            if (count($rows)>500) return $this->done('/management/payments','Narrow the payment filters to 500 transactions or fewer for a PDF.');
             foreach ($rows as &$p) {
-                $p['payment_method'] = PaymentModel::METHODS[$p['payment_method']];
+                $p['payment_method'] = $p['provider']==='simulated'?'Simulated payment':(PaymentModel::METHODS[$p['payment_method']]??$p['payment_method']);
                 $p['payment'] = ucfirst($p['status']).($p['environment']==='test'?' (test)':'')
                     .($p['status']==='paid' && $p['rental_status']==='cancelled'?' · Refund '.($p['refund_status']??'due'):'');
             }
@@ -127,7 +128,7 @@ class Payments extends Site
     {
         $p = $this->transaction($id);
         if (!$p['paid_at'] || !in_array($p['status'],['paid','refunded'],true)) throw PageNotFoundException::forPageNotFound();
-        $p['payment_method'] = PaymentModel::METHODS[$p['payment_method']];
+        $p['payment_method'] = $p['provider']==='simulated'?'Simulated payment':(PaymentModel::METHODS[$p['payment_method']]??$p['payment_method']);
         $summary = $p['hiker'].' · '.$p['rental_code'].' · '.ucfirst($p['status']);
         if ($p['refund_status']) $summary .= ' · Refund '.$p['refund_status'].' '.$p['refund_date'];
         if ($p['environment']==='test') $summary .= ' · No real funds transferred';

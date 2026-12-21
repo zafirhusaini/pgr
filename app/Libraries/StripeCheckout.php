@@ -13,9 +13,12 @@ class StripeCheckout
 
     public static function simulated(): bool
     {
-        return ENVIRONMENT === 'development'
-            && in_array(parse_url(config('App')->baseURL, PHP_URL_HOST), ['localhost','127.0.0.1'], true)
-            && env('PAYMENTS_MODE', 'off') === 'simulated';
+        if (env('PAYMENTS_MODE', 'off') !== 'simulated') return false;
+        $app = config('App');
+        $local = in_array(parse_url($app->baseURL, PHP_URL_HOST), ['localhost','127.0.0.1'], true);
+        return ($local && ENVIRONMENT === 'development')
+            || (ENVIRONMENT === 'production' && str_starts_with($app->baseURL, 'https://')
+                && $app->forceGlobalSecureRequests && config('Cookie')->secure);
     }
 
     public function __construct()
@@ -25,16 +28,15 @@ class StripeCheckout
             $this->key = $this->secret = '';
             return;
         }
+        // This deployment branch does not accept gateway transactions on public hosts.
+        // Preserve the isolated local Stripe fixture for regression testing only.
         $mode = (string) env('PAYMENTS_MODE', 'off');
         $this->key = (string) env('STRIPE_SECRET_KEY', '');
         $this->secret = (string) env('STRIPE_WEBHOOK_SECRET', '');
         $url = config('App')->baseURL;
         $local = in_array(parse_url($url, PHP_URL_HOST), ['localhost','127.0.0.1'], true);
         $allowed = match ($mode) {
-            'live' => ENVIRONMENT === 'production' && !$local && str_starts_with($url,'https://')
-                && config('App')->forceGlobalSecureRequests && config('Cookie')->secure
-                && !str_ends_with(config('Database')->default['database'], '_test'),
-            'test' => (ENVIRONMENT !== 'production' || $local) && str_ends_with(config('Database')->default['database'], '_test'),
+            'test' => $local && str_ends_with(config('Database')->default['database'], '_test'),
             default => false,
         };
         $this->mode = $allowed && extension_loaded('curl')

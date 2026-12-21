@@ -141,11 +141,15 @@ class Office extends Site
         }
         if ($error) $q->where('1=0',null,false);
         elseif ($type !== 'inventory' && $from && $until) {
-            $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
-            $q->where($date.' >=',$from)->where($date.' <=',$until);
+            if ($type==='rentals') {
+                $q->where('pickup_date >=',$from)->where('pickup_date <=',$until);
+            } else {
+                // Retain the inclusive reporting period without wrapping indexed timestamps in DATE().
+                $q->where('created_at >=',$from.' 00:00:00')->where('created_at <=',$until.' 23:59:59');
+            }
         }
         $reportStatus=queryValue('status') ?? '';
-        $allowedStatuses=$type==='rentals'?['confirmed','picked_up','returned','cancelled']:($type==='payments'?['pending','paid','failed','refunded','expired']:[]);
+        $allowedStatuses=$type==='rentals'?['confirmed','picked_up','returned','cancelled']:($type==='payments'?['pending','paid','failed','refunded']:[]);
         if (!in_array($reportStatus,$allowedStatuses,true)) $reportStatus='';
         if ($reportStatus) { $q->where($type==='rentals'?'status':'payment_status',$reportStatus); $params['status']=$reportStatus; $filters[]='Status: '.$reportStatus; }
         $metrics=[];
@@ -181,7 +185,11 @@ class Office extends Site
         };
         $q->orderBy($sortColumn,$direction);
         if (in_array($format,['pdf','csv','excel'],true)) {
-            $rows=$q->orderBy('id','DESC')->get()->getResultArray();
+            $q->orderBy('id','DESC');
+            $q->limit($format==='pdf'?501:10001);
+            $rows=$q->get()->getResultArray();
+            if ($format==='pdf' && count($rows)>500) return $this->done('/management/reports','Narrow the reporting period or filters to 500 records or fewer for a PDF. CSV remains available.');
+            if ($format!=='pdf' && count($rows)>10000) return $this->done('/management/reports','Narrow the reporting period or filters to 10,000 records or fewer for a CSV. No partial report was exported.');
             $results=['rows'=>$rows,'count'=>count($rows)];
             if ($type==='rentals') {
                 $sum=\App\Libraries\RentalService::decimal(array_sum(array_map(static fn($row)=>(int)str_replace('.','',$row['net_revenue']),$rows)));
@@ -213,6 +221,10 @@ class Office extends Site
                 }
                 if ($financial) $values[]=$row['payment_environment']??$row['environment']??'';
                 fputcsv($stream,$values,',','"','');
+                if (ftell($stream)>9000000) {
+                    fclose($stream);
+                    return $this->done('/management/reports','CSV exceeds the shared-host safety limit. Narrow the reporting period or filters.');
+                }
             }
             rewind($stream);
             $csv=stream_get_contents($stream);

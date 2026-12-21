@@ -44,9 +44,7 @@ abstract class BaseController extends Controller
         parent::initController($request, $response, $logger);
         db_connect()->query("SET SESSION time_zone = '+08:00'");
 
-        if (trim($request->getUri()->getRoutePath(), '/') !== 'stripe/webhook') {
-            \App\Libraries\PaymentService::releaseExpired();
-        }
+        \App\Libraries\PaymentService::releaseExpired();
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
     }

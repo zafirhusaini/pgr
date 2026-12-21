@@ -1,3 +1,5 @@
+> **InfinityFree deployment branch:** Public checkout is simulated only. Do not follow the historical Stripe/live deployment steps below on InfinityFree. Use [HOSTING.md](../HOSTING.md) instead. The provider code remains for isolated local fixture regression and historical transaction readability.
+
 # PeakGear payments
 
 ## Installation

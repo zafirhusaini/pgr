@@ -35,21 +35,23 @@ class Input implements FilterInterface
             $statuses = array_keys(\App\Models\PaymentModel::STATUSES);
             if ($path!=='payments') $statuses[]='refund_due';
         }
+        $reports = in_array($path,['management/reports','management/reports/pdf','management/reports/csv','management/reports/excel'],true);
+        if ($reports) $statuses = queryValue('type')==='payments' ? array_keys(\App\Models\PaymentModel::STATUSES) : $statuses;
         $enums = [
             'category'=>in_array($path,['management/calendar','management/utilisation','management/utilisation/pdf','management/condition'],true) ? [...\App\Controllers\Shop::CATEGORIES,'all'] : \App\Controllers\Shop::CATEGORIES,
             'status'=>$path==='management/equipment' ? ['Available','Unavailable','Inactive'] : $statuses,
             'action'=>\App\Controllers\Gear::TYPES,
-            'type'=>['rentals','inventory','adjustments'],
+            'type'=>['rentals','inventory','adjustments','payments'],
             'period'=>['all','today','week','month','last_month','year','custom'],
             'condition'=>['damaged','undamaged','held'], 'overdue'=>['1'], 'due_today'=>['1'], 'missed'=>['1'], 'damaged'=>['1'],
-            'months'=>['all','6','12','24','36'], 'sort'=>in_array($path,['management/reports','management/reports/pdf','management/reports/excel'],true) ? ['newest','oldest','equipment_az','equipment_za','quantity_high','quantity_low','adjustment_type','pickup_asc','pickup_desc','amount_high','amount_low','customer_az','stock_high','stock_low','available_high','available_low'] : ['low','high'],
+            'months'=>['all','6','12','24','36'], 'sort'=>$reports ? ['newest','oldest','equipment_az','equipment_za','quantity_high','quantity_low','adjustment_type','pickup_asc','pickup_desc','amount_high','amount_low','customer_az','stock_high','stock_low','available_high','available_low','payment_high','payment_low'] : ['low','high'],
         ];
         foreach ($enums as $key=>$values) {
             if (queryValue($key)!=='' && !in_array(queryValue($key),$values,true)) return $this->invalid();
         }
         $from = queryValue('from');
         $until = queryValue('until');
-        if (!in_array($path,['management/reports','management/reports/pdf','management/reports/excel'],true) && (($from!=='' && !validDay($from)) || ($until!=='' && !validDay($until))
+        if (!$reports && (($from!=='' && !validDay($from)) || ($until!=='' && !validDay($until))
             || ($from && $until && $until<$from))) return $this->invalid();
         if ($path === 'management/calendar' && $from !== '' && ($from < date('Y-m-d') || $from > '9999-11-30' || ($until !== '' && $until > (new \DateTimeImmutable($from))->modify('+30 days')->format('Y-m-d')))) return $this->invalid();
         foreach (['item','customer','quantity'] as $field) {

@@ -24,6 +24,31 @@ use CodeIgniter\HotReloader\HotReloader;
  */
 
 Events::on('pre_system', static function (): void {
+    if (defined('PEAKGEAR_HOSTED')) {
+        $app = config('App');
+        $cookie = config('Cookie');
+        $db = config('Database')->default;
+        $ready = ENVIRONMENT === 'production' && str_starts_with($app->baseURL, 'https://')
+            && $app->forceGlobalSecureRequests && $cookie->secure && $cookie->httponly
+            && in_array($cookie->samesite,['Lax','Strict'],true)
+            && !in_array($db['hostname'], ['localhost','127.0.0.1','YOUR_DATABASE_HOST'], true)
+            && $db['username'] !== '' && $db['username'] !== 'YOUR_DATABASE_USER'
+            && $db['password'] !== '' && $db['password'] !== 'YOUR_DATABASE_PASSWORD'
+            && $db['database'] !== '' && $db['database'] !== 'YOUR_DATABASE_NAME'
+            && in_array(env('PAYMENTS_MODE','off'), ['simulated','off'], true);
+        foreach (['intl','mbstring','mysqli','dom','xml','fileinfo','ctype','iconv','session','openssl','zlib'] as $extension) {
+            $ready = $ready && extension_loaded($extension);
+        }
+        foreach (['cache','logs','session','pdf'] as $name) {
+            $ready = $ready && is_writable(WRITEPATH.$name);
+        }
+        $ready = $ready && is_writable(FCPATH.'uploads/equipment');
+        if (!$ready) {
+            http_response_code(503);
+            exit('PeakGear configuration is incomplete. Contact the site administrator.');
+        }
+    }
+
     if (ENVIRONMENT !== 'testing') {
         $value = ini_get('zlib.output_compression');
 

@@ -43,6 +43,9 @@ class Shop extends Site
         if ($cat = queryValue('category')) {
             $q->where('category', $cat);
         }
+        if (($search = queryValue('q')) !== '') {
+            $q->groupStart()->like('name',$search)->orLike('item_code',$search)->groupEnd();
+        }
         foreach (['min'=>'>=', 'max'=>'<='] as $key=>$operator) {
             $price = queryValue($key);
             if ($price !== '') $q->where('daily_rate '.$operator, $price);
@@ -51,7 +54,7 @@ class Shop extends Site
         $results = resultPage($q->orderBy($sort)->orderBy('id'));
         $items = (new \App\Libraries\RentalService())->withAvailability($results['rows'], $dates['start'], $dates['end']);
         session()->set('catalogue', http_build_query(array_intersect_key($this->request->getGet(),
-            array_flip(['category','min','max','sort','page']))));
+            array_flip(['q','category','min','max','sort','page']))));
         return $this->page('Equipment catalogue', 'catalogue', $dates + $results + compact('items'));
     }
 

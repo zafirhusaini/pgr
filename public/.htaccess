@@ -1,7 +1,11 @@
 DirectoryIndex index.php
+Options -Indexes
 RewriteEngine On
-RewriteRule ^private(?:/|$) - [F,L,NC]
+# Block private code and secret/configuration paths before routing.
+RewriteRule ^(?:private|app|vendor|writable|database|tests|tools|licenses|offline)(?:/|$) - [F,L,NC]
 RewriteRule (^|/)\. - [F,L]
+RewriteRule \.(?:env|ini|sql|log|bak|zip|phar)(?:/|$) - [F,L,NC]
+RewriteRule ^uploads/equipment/(?![a-f0-9]{32}\.(?:jpg|png|webp)$).+ - [F,L,NC]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [L]

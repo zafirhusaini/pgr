@@ -22,21 +22,21 @@
 <p class="muted mb-2">Permanent deletion is intended for controlled maintenance, not routine rental operations.</p>
 <ul class="mb-0">
 <li>Collected equipment must be returned and inspected before linked records can be deleted.</li>
-<li>Simulated payment mode permits demonstration cleanup, including linked payments and refunds. Real payment records remain protected.</li>
+<li>Simulated payment cleanup requires an explicitly enabled maintenance policy. Non-simulated payment records remain protected.</li>
 <li>Delete completed bookings with their payment history rather than removing their payments separately.</li>
-<li>Outside simulated payment mode, only cancelled bookings without protected dependencies can be removed; stock adjustment history and full reset are protected.</li>
+<li>When simulated-record maintenance is disabled, only cancelled bookings without protected dependencies can be removed; stock adjustment history and full reset are protected.</li>
 </ul>
 </section>
 <section class="panel danger-panel dz-maintenance"><h2 class="h5">Bulk maintenance</h2>
 <?php foreach (['clear'=>['Delete all eligible records','Remove eligible records in this category, regardless of search filters.'],'history'=>['Clear operational history','Remove bookings and linked simulated payments; keep equipment, hikers and stock adjustments. All collected rentals must be returned first.'],'reset'=>['Reset all data','Remove operational history, equipment and hikers. Administrator accounts remain.']] as $mode=>[$label,$description]): ?>
-<form class="dz-maintenance-row" method="post" action="/management/danger-zone/preview"><?=csrf_field()?><input type="hidden" name="scope" value="<?=esc($scope)?>"><div><strong><?=esc($label)?></strong><p class="muted mb-0"><?=esc($description)?></p></div><button class="btn btn-outline-danger" name="mode" value="<?=esc($mode)?>" <?=$mode==='clear'&&!$eligibleCount?'disabled':''?>>Review <?= $mode==='reset'?'reset':'deletion' ?></button></form>
+<form class="dz-maintenance-row" method="post" action="/management/danger-zone/preview"><?=csrf_field()?><input type="hidden" name="scope" value="<?=esc($scope)?>"><div><strong><?=esc($label)?></strong><p class="muted mb-0"><?=esc($description)?></p></div><button class="btn btn-outline-danger" name="mode" value="<?=esc($mode)?>" <?=($mode==='clear'&&!$eligibleCount || $mode!=='clear'&&!\App\Controllers\DangerZone::maintenanceEnabled())?'disabled':''?>>Review <?= $mode==='reset'?'reset':'deletion' ?></button></form>
 <?php endforeach ?><small class="muted">Back up the database before bulk maintenance. All deletions require administrator verification and are audited.</small></section>
 <?php if ($review): ?>
 <dialog id="danger-confirm" class="danger-dialog" aria-labelledby="danger-title"><form method="post" action="/management/danger-zone/delete">
 <?=csrf_field()?><input type="hidden" name="token" value="<?=esc($review['token'])?>">
 <h2 id="danger-title"><?=esc(match($review['mode']??'selected'){'clear'=>'Confirm eligible record deletion','history'=>'Confirm operational history cleanup','reset'=>'Confirm full reset',default=>'Confirm selected deletion'})?></h2><?php if (($review['mode']??'selected')==='selected'): ?><p><?=count($review['ids'])?> selected records, including linked dependencies where applicable.</p><?php endif ?><p><?=array_sum(array_map('count',$review['plan']))?> database records will be permanently removed.</p>
 <ul><?php foreach ($review['plan'] as $table=>$ids): ?><li><?=esc(ucwords(str_replace('_',' ',$table)))?>: <?=count($ids)?></li><?php endforeach ?></ul>
-<p class="muted"><?=esc(match($review['scope']){'reset'=>'All operational data will be removed, including equipment and hikers. Available only in simulated payment mode and after all collected rentals are returned. Administrator accounts, configuration and deletion audit logs remain.','history'=>'Bookings and linked simulated payments and refunds will be removed. Equipment, hikers and stock adjustment history remain.','equipment'=>'Only equipment without linked rental or adjustment history may be deleted.','hikers'=>'Only hikers without linked history may be deleted.','collections','returns','inspections','lines'=>'Entire associated bookings and all their rental lines will be removed.','payments'=>'Related refunds will also be removed. Bookings remain, and their payment status may become unpaid.','adjustments'=>'Adjustment history will be removed; current stock quantities remain unchanged.',default=>'Associated rental lines, simulated payments and refunds will also be removed.'})?></p>
+<p class="muted"><?=esc(match($review['scope']){'reset'=>'All operational data will be removed, including equipment and hikers. Available only when simulated-record maintenance is enabled and after all collected rentals are returned. Administrator accounts, configuration and deletion audit logs remain.','history'=>'Bookings and linked simulated payments and refunds will be removed. Equipment, hikers and stock adjustment history remain.','equipment'=>'Only equipment without linked rental or adjustment history may be deleted.','hikers'=>'Only hikers without linked history may be deleted.','collections','returns','inspections','lines'=>'Entire associated bookings and all their rental lines will be removed.','payments'=>'Related refunds will also be removed. Bookings remain, and their payment status may become unpaid.','adjustments'=>'Adjustment history will be removed; current stock quantities remain unchanged.',default=>'Associated rental lines, simulated payments and refunds will also be removed.'})?></p>
 <?php if (isset($review['plan']['rentals'])): ?><p class="muted">Uncollected reservations will be released. Collected rentals must be returned first. Retained stock damage and hold quantities remain unchanged.</p><?php endif ?>
 <p class="muted">This cannot be undone. Confirmation expires in five minutes.</p>
 <label>Administrator password<input class="form-control" type="password" name="password" autocomplete="current-password" maxlength="72" required></label>
@@ -69,8 +69,8 @@ function update(){
  boxes.forEach(x=>x.checked=selected.has(x.value));
  const matching=eligibleIds.filter(id=>selected.has(id)).length;
  document.getElementById('danger-count').textContent=selected.size+' selected across pages';
- button.disabled=!selected.size||selected.size>5000;clear.disabled=!selected.size;
- all.disabled=!eligibleIds.length||eligibleIds.length>5000;all.checked=!!eligibleIds.length&&matching===eligibleIds.length;all.indeterminate=matching>0&&matching<eligibleIds.length;all.title=eligibleIds.length>5000?'Narrow filters to 5,000 eligible records or fewer.':'Select all eligible records across filtered pages';
+ button.disabled=!selected.size||selected.size>500;clear.disabled=!selected.size;
+ all.disabled=!eligibleIds.length||eligibleIds.length>500;all.checked=!!eligibleIds.length&&matching===eligibleIds.length;all.indeterminate=matching>0&&matching<eligibleIds.length;all.title=eligibleIds.length>500?'Narrow filters to 500 eligible records or fewer.':'Select all eligible records across filtered pages';
  persist();
 }
 all.addEventListener('change',()=>{if(all.checked){selected=new Set(eligibleIds)}else{selected.clear()}update()});
@@ -79,7 +79,7 @@ clear.addEventListener('click',()=>{selected.clear();update()});
 category.addEventListener('change',()=>{selected.clear();persist();document.getElementById('danger-search').value='';category.form.submit()});
 form.addEventListener('submit',event=>{
  if(event.submitter?.value!=='selected')return;
- if(!selected.size||selected.size>5000){event.preventDefault();return}
+ if(!selected.size||selected.size>500){event.preventDefault();return}
  form.querySelectorAll('[name="selected[]"]').forEach(x=>x.disabled=true);
  for(const id of selected){const input=document.createElement('input');input.type='hidden';input.name='selected[]';input.value=id;form.append(input)}
 });

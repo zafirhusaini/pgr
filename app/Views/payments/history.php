@@ -33,7 +33,7 @@ $headings = ['Transaction','Booking',...($admin?['Hiker']:[]),'Amount','Method',
 <td data-label="Booking"><a href="<?=$admin?'/management/rentals/':'/bookings/'?><?=intval($p['rental_id'])?>" title="<?=esc($p['rental_code'],'attr')?>" aria-label="Booking <?=esc($p['rental_code'],'attr')?>"><?=esc((strlen($p['rental_code'])>19?substr($p['rental_code'],0,10).'…'.substr($p['rental_code'],-6):$p['rental_code']))?></a></td>
 <?php if ($admin): ?><td data-label="Hiker"><?=esc($p['hiker'])?></td><?php endif ?>
 <td data-label="Amount"><strong><?=rm_currency($p['amount'])?></strong></td>
-<td data-label="Method"><?=esc(!$admin && ($p['provider']??'')==='simulated'?'Simulated payment':PaymentModel::METHODS[$p['payment_method']])?></td>
+<td data-label="Method"><?=esc(($p['provider']??'')==='simulated'?'Simulated payment':PaymentModel::METHODS[$p['payment_method']])?></td>
 <td data-label="Paid on"><?php if ($admin && $p['paid_at']): ?><time datetime="<?=esc(date('c',strtotime($p['paid_at'])),'attr')?>"><?=date('j M Y',strtotime($p['paid_at']))?><small class="payment-time"><?=date('g:i A',strtotime($p['paid_at']))?></small></time><?php else: ?><?=$p['paid_at']?date('j M Y, g:i A',strtotime($p['paid_at'])):'—'?><?php endif ?></td>
 <td data-label="Status"><div><?=view('payments/badge',['status'=>$p['status'],'mode'=>$p['environment']])?>
 <?php if ($p['status']==='paid' && $p['rental_status']==='cancelled'): ?><small class="d-block">Refund <?=esc($p['refund_status']??'due')?></small><?php endif ?></div></td>

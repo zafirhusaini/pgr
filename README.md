@@ -11,6 +11,10 @@ PeakGear Rent is a database-driven web application that digitalises outdoor equi
 
 ![PeakGear homepage](docs/home.webp)
 
+## InfinityFree deployment branch
+
+This branch targets InfinityFree PHP 8.4 / MySQL 8.0 or MariaDB 11.4 hosting with **simulated payments only**. No real funds are transferred. The original development and main branches remain independent. Follow [HOSTING.md](HOSTING.md) for local dependency installation, secure htdocs layout, phpMyAdmin import, safe data transfer, administrative provisioning, verification, updates and rollback. The [deployment QA report](docs/qa/INFINITYFREE.md) records actual tests and outstanding target-host checks.
+
 ## Overview
 
 PeakGear replaces manual rental records with a centralised workflow that connects customers, equipment availability, financial transactions and stock history. It supports two distinct authenticated roles: Hiker and Administrator.
@@ -85,11 +89,11 @@ The management dashboard supports all-time, yearly and monthly performance filte
 
 ## Security and payment configuration
 
-Role-based access, password hashing, CSRF protection, server-side validation and restricted financial relationships are implemented. Local test payments and live gateway configuration are separate; see [payment setup](docs/PAYMENTS.md). Do not use real customer data or credentials in coursework environments.
+Role-based access, password hashing, CSRF protection, server-side validation and restricted financial relationships are implemented. Hosted checkout is simulated only. In production, HTTPS and secure cookies are required. Gateway callbacks and live payment initiation are disabled on this branch; public simulated record cleanup must be explicitly enabled. See [hosting guide](HOSTING.md).
 
 ## Documentation
 
-- [Payment configuration](docs/PAYMENTS.md)
+- [Hosting deployment and simulated payments](HOSTING.md)
 - [Hosting guide](HOSTING.md)
 - [Recorded pilot test results](docs/qa/PILOT_TEST_REPORT.md)
 - [Release and coursework checklist](docs/qa/RELEASE_READINESS.md)
@@ -103,13 +107,13 @@ Earlier pilot results do not certify later changes. Final regression testing on 
 
 ## Local setup on Windows with Laragon
 
-Use PHP 8.3 or later, MySQL 8 with InnoDB, Composer 2, and a current browser. Enable mysqli, intl, mbstring, DOM, XML, fileinfo, iconv and ctype. Use the same PHP version in Apache and the terminal. Enable cURL for Stripe. Follow the [payment setup](docs/PAYMENTS.md) before enabling checkout.
+Use PHP 8.3 or later, MySQL 8 with InnoDB, Composer 2, and a current browser. Enable mysqli, intl, mbstring, DOM, XML, fileinfo, iconv and ctype. Use the same PHP version in Apache and the terminal. For local simulated checkout, set CI_ENVIRONMENT=development and PAYMENTS_MODE=simulated in an isolated test installation. Follow [HOSTING.md](HOSTING.md) for public production deployment.
 
 1. Start MySQL and Apache in Laragon. For a fresh installation open Laragon Terminal (cmd) in your www directory. Use an empty destination. If peakgear already contains your application, back up the project, .env, uploads and database and use a separate folder or an existing clean Git checkout.
 
    ```bat
    cd /d D:\app\laragon\www
-   git clone --branch feature/peakgear-v2 --single-branch https://github.com/zafirhusaini/pgr.git peakgear
+   git clone --branch deploy/infinityfree --single-branch https://github.com/zafirhusaini/pgr.git peakgear
    cd peakgear
    php --version
    composer --version
@@ -143,7 +147,7 @@ For Spark, keep MySQL and the terminal running. Stop the server with Ctrl+C. To 
 
 Register a Hiker through Sign up. Provision staff with `php spark peakgear:admin` in a private terminal using an owner-approved identity ending in `@adminpeakgear.com`. Store the generated secret securely and rotate it in Management → Change password.
 
-1. Select today for both dates, filter for tents and add two units. Review the cart, complete checkout using the configured test payment method and download the receipt.
+1. Select today for both dates, filter for tents and add two units. Review the cart, complete checkout using the simulated payment action and download the receipt.
 2. Open a separate administrator browser profile. Follow Today's Pickups to the reference and record collection. Check the active rental on the Hiker dashboard.
 3. Return the complete booking and record one damaged unit. Compare condition, stock history, date availability and the utilisation PDF. Record a repair only when appropriate.
 4. Demonstrate cancellation on a second confirmed booking and check that its reservation is released.
@@ -154,5 +158,5 @@ Register a Hiker through Sign up. Provision staff with `php spark peakgear:admin
 - Hikers use /dashboard, /profile, /password, /cart, /bookings and booking detail, receipt, confirmation and PDF routes. Checkout reserves the entire booking for one hour. Hikers track payments and download verified receipts at /payments.
 - Staff use /management and its equipment, rentals, calendar, customers, condition, password, utilisation and reports routes. Staff can cancel confirmed rentals with a private reason and review missed collections after the due date. Manage payments and refunds at /management/payments. Run `php spark routes` for exact methods and filters.
 - Dates use Asia/Kuala_Lumpur. Both dates reserve stock. Billing uses the difference between dates, minimum one day. Returns are complete inspections. Overdue collected units remain unavailable. The user, role, dates, price and availability are checked server-side. A new checkout review supersedes an earlier one. The same server review always maps to the same unique rental reference. Separate reviews are independent requests. Check My bookings after an interrupted confirmation.
-- Rental reports separate booking value from verified net revenue. Utilisation measures the share of reserved units collected for the scheduled pickup period. Narrow searches to 500 matching rows or fewer for report PDFs. The calendar shows up to 31 days per view.
+- Rental reports separate booking value from verified net revenue. Utilisation measures the share of reserved units collected for the scheduled pickup period. Narrow searches to 500 matching rows or fewer for report PDFs; CSV exports allow up to 10,000 rows and 9 MB. The calendar shows up to 31 days per view.
 - Configure contact.email locally with an approved address for the email link. Collection arrangements, fees, privacy and terms need owner/legal review. Password recovery, email notifications and asset-level maintenance are separate from the payment workflow.

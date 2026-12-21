@@ -16,9 +16,15 @@ class PaymentService
     // Legacy reservations have no deadline until their first payment attempt.
     public static function releaseExpired(): void
     {
-        db_connect()->query("UPDATE rentals SET status='cancelled',cancelled_at=NOW(),
+        $db = db_connect();
+        $db->query("UPDATE rentals SET status='cancelled',cancelled_at=NOW(),
             payment_due_at=NULL, remarks=CONCAT_WS(CHAR(10),remarks,'Payment deadline expired')
             WHERE payment_due_at<=NOW() AND status='confirmed'");
+        // No remote reconciliation is needed for simulated payments. Recover an
+        // interrupted checkout or cancellation on the next application request.
+        $db->query("UPDATE payments p JOIN rentals r ON r.id=p.rental_id
+            SET p.status='failed' WHERE p.provider='simulated' AND p.environment='test'
+            AND p.status='pending' AND r.status='cancelled'");
     }
 
     public static function payable(array $r): bool
@@ -183,10 +189,19 @@ class PaymentService
             $this->require($r['status']==='cancelled' && $p['status']==='paid'
                 && !$this->db->table('payment_refunds')->where('active_payment',$id)->countAllResults(),
                 'Only cancelled, paid bookings without an active refund can be refunded.');
-            $this->db->table('payment_refunds')->insert(['payment_id'=>$id,'administrator_id'=>$admin,
-                'reference'=>'RF-'.bin2hex(random_bytes(12))]);
+            $reference = 'RF-'.bin2hex(random_bytes(12));
+            $refund = ['payment_id'=>$id,'administrator_id'=>$admin,'reference'=>$reference];
+            if (StripeCheckout::simulated()) {
+                // No external gateway: commit the audit entry and refund together.
+                $refund += ['provider_id'=>'sim_'.$reference,'status'=>'succeeded'];
+                $this->db->table('payment_refunds')->insert($refund);
+                $this->db->table('payments')->where(['id'=>$id,'status'=>'paid'])->update(['status'=>'refunded']);
+                $this->require($this->db->affectedRows()===1);
+            } else {
+                $this->db->table('payment_refunds')->insert($refund);
+            }
         });
-        $this->syncRefund($id);
+        if (!StripeCheckout::simulated()) $this->syncRefund($id);
     }
 
     public function syncRefund(int $id): void

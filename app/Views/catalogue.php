@@ -6,7 +6,8 @@
 <?php foreach (\App\Controllers\Shop::CATEGORIES as $cat): ?><option <?=queryValue('category')===$cat?'selected':''?>><?=esc($cat)?></option><?php endforeach ?>
 </select></label>
 <?=view('includes/dates',compact('start','end'))?>
-<details class="catalogue-more" <?=queryValue('min')!=='' || queryValue('max')!==''?'open':''?>><summary><i class="bi bi-sliders" aria-hidden="true"></i> Price range</summary><div class="catalogue-prices">
+<details class="catalogue-more" <?=queryValue('q')!=='' || queryValue('min')!=='' || queryValue('max')!==''?'open':''?>><summary><i class="bi bi-sliders" aria-hidden="true"></i> Search &amp; price range</summary><div class="catalogue-prices">
+<label>Search equipment<input class="form-control" name="q" maxlength="150" placeholder="Name or item code" value="<?=esc(queryValue('q'))?>"></label>
 <?php foreach (['min','max'] as $field): ?>
 <label><?=$field==='min'?'Minimum price (RM/day)':'Maximum price (RM/day)'?><input type="number" min="0" step=".01" max="99999999.99" class="form-control" name="<?=$field?>" value="<?=esc(queryValue($field))?>"></label>
 <?php endforeach ?>
@@ -19,13 +20,13 @@
 </select></label>
 </div>
 <div class="chips">
-<?php foreach (['category'=>'Category','min'=>'Min RM','max'=>'Max RM','sort'=>'Order'] as $key=>$label):
+<?php foreach (['q'=>'Search','category'=>'Category','min'=>'Min RM','max'=>'Max RM','sort'=>'Order'] as $key=>$label):
 if (queryValue($key)==='') continue;
 $params=service('request')->getGet();
-unset($params[$key],$params['page'],$params['q']); ?>
+unset($params[$key],$params['page']); ?>
 <a href="/equipment?<?=esc(http_build_query($params))?>" aria-label="Remove <?=esc($label)?>"><?=esc($label.' · '.queryValue($key))?> ×</a>
 <?php endforeach ?></div>
-<?php if (!$items): ?><section class="catalogue-empty"><span class="catalogue-empty-icon"><i class="bi bi-backpack" aria-hidden="true"></i></span><h2>No equipment found</h2><p>Try another category or adjust your price filters to find suitable gear.</p><a class="btn btn-green" href="/equipment">Browse all equipment</a></section><?php endif ?>
+<?php if (!$items): ?><section class="catalogue-empty"><span class="catalogue-empty-icon"><i class="bi bi-backpack" aria-hidden="true"></i></span><h2>No equipment found</h2><p>Try another search, category or price range to find suitable gear.</p><a class="btn btn-green" href="/equipment">Browse all equipment</a></section><?php endif ?>
 <?=view('includes/cards',compact('items'))?>
 <?=view('includes/pages',compact('pages','page'))?>
 </main>

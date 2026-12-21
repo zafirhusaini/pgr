@@ -18,7 +18,7 @@ $refundable=$paid && $cancelled && $p['refund_status']!=='pending';
 <div><dt>Transaction reference</dt><dd><?=esc($p['transaction_reference'])?></dd></div>
 <div><dt>Booking reference</dt><dd><a href="<?=$booking?>"><?=esc($p['rental_code'])?></a></dd></div>
 <?php if ($admin): ?><div><dt>Hiker</dt><dd><a href="/management/rentals?customer=<?=intval($p['user_id'])?>"><?=esc($p['hiker'])?></a></dd></div><?php endif ?>
-<div><dt>Payment method</dt><dd><?=esc(\App\Models\PaymentModel::METHODS[$p['payment_method']])?></dd></div>
+<div><dt>Payment method</dt><dd><?=esc(($p['provider']==='simulated'?'Simulated payment':(\App\Models\PaymentModel::METHODS[$p['payment_method']]??$p['payment_method'])))?></dd></div>
 <div><dt>Payment date</dt><dd><?=$p['paid_at']?date('j M Y, g:i A',strtotime($p['paid_at'])).' MYT':'—'?></dd></div>
 <?php if ($p['refund_status']): ?><div><dt>Refund</dt><dd><?=esc(ucfirst($p['refund_status']))?> · <?=esc($p['refund_date'])?></dd></div><?php endif ?>
 </dl>
